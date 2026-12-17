@@ -1,0 +1,26 @@
+{
+  "name": "region63-campout-nomination",
+  "version": "1.0.0",
+  "description": "Region 63 Campout Nomination site",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/divinefavourak/Campout-nomination.git"
+  },
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/divinefavourak/Campout-nomination/issues"
+  },
+  "homepage": "https://github.com/divinefavourak/Campout-nomination#readme",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}

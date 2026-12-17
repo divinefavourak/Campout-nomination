@@ -1,0 +1,26 @@
+{
+  "siteTitle": "Region 63 Campout Nomination",
+  "tagline": "Nominate the people who made Region 63 Campout unforgettable.",
+  "intro": "Pick two names for each category below. Each person can submit once, so choose well!",
+  "categories": [
+    {
+      "id": "executives",
+      "title": "Favourite Executives",
+      "description": "Nominate the two executives you think deserve the award.",
+      "picks": 2,
+      "candidates": []
+    },
+    {
+      "id": "coordinators",
+      "title": "Favourite Coordinators",
+      "description": "Nominate the two coordinators you think deserve the award.",
+      "picks": 2,
+      "candidates": []
+    }
+  ],
+  "voterFields": {
+    "askName": true,
+    "identifierLabel": "Email or phone number",
+    "identifierHint": "Used only to make sure each person nominates once. Admins can see it."
+  }
+}
