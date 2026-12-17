@@ -4,7 +4,6 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const express = require('express');
-const Database = require('better-sqlite3');
 
 // ---------------------------------------------------------------------------
 // Settings
@@ -22,48 +21,26 @@ if (!process.env.ADMIN_PASSWORD) {
 }
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
-const categoriesById = Object.fromEntries(config.categories.map((c) => [c.id, c]));
 
 // ---------------------------------------------------------------------------
-// Database
+// Storage: a single JSON file, written atomically (tmp file + rename).
+// Plain JS on purpose — no native modules, so it runs on any host.
 // ---------------------------------------------------------------------------
 fs.mkdirSync(DATA_DIR, { recursive: true });
-const db = new Database(path.join(DATA_DIR, 'nominations.db'));
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
-db.exec(`
-  CREATE TABLE IF NOT EXISTS submissions (
-    id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    created_at    TEXT NOT NULL DEFAULT (datetime('now')),
-    voter_name    TEXT,
-    voter_key     TEXT NOT NULL UNIQUE,
-    voter_contact TEXT NOT NULL,
-    ip            TEXT,
-    user_agent    TEXT
-  );
-  CREATE TABLE IF NOT EXISTS picks (
-    id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    submission_id INTEGER NOT NULL REFERENCES submissions(id) ON DELETE CASCADE,
-    category      TEXT NOT NULL,
-    position      INTEGER NOT NULL,
-    name          TEXT NOT NULL,
-    name_key      TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS picks_category ON picks(category, name_key);
-  CREATE TABLE IF NOT EXISTS settings (
-    key   TEXT PRIMARY KEY,
-    value TEXT NOT NULL
-  );
-`);
+const DB_FILE = path.join(DATA_DIR, 'nominations.json');
 
-const getSetting = (key, fallback) => {
-  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
-  return row ? row.value : fallback;
-};
-const setSetting = (key, value) =>
-  db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
-    .run(key, String(value));
-const isOpen = () => getSetting('open', '1') === '1';
+let store = { nextId: 1, open: true, submissions: [] };
+if (fs.existsSync(DB_FILE)) {
+  store = { ...store, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) };
+}
+function save() {
+  const tmp = DB_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(store));
+  fs.renameSync(tmp, DB_FILE);
+}
+console.log(`Data file: ${DB_FILE} (${store.submissions.length} submissions)`);
+
+const isOpen = () => store.open !== false;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -168,7 +145,7 @@ app.post('/api/nominate', (req, res) => {
     return res.status(400).json({ error: `Please enter a valid ${config.voterFields?.identifierLabel?.toLowerCase() || 'contact'}.` });
   }
 
-  const picks = [];
+  const picks = {};
   for (const cat of config.categories) {
     const raw = Array.isArray(body.picks?.[cat.id]) ? body.picks[cat.id] : [];
     const names = raw.map((n) => cleanText(n, 80)).filter(Boolean);
@@ -188,24 +165,27 @@ app.post('/api/nominate', (req, res) => {
         return res.status(400).json({ error: `Please choose from the list for "${cat.title}".` });
       }
     }
-    names.forEach((name, i) => picks.push({ category: cat.id, position: i + 1, name, name_key: keys[i] }));
+    picks[cat.id] = names;
   }
 
-  const insert = db.transaction(() => {
-    const info = db.prepare(
-      'INSERT INTO submissions (voter_name, voter_key, voter_contact, ip, user_agent) VALUES (?, ?, ?, ?, ?)'
-    ).run(voterName || null, key, contact, req.ip, cleanText(req.get('user-agent'), 200));
-    const stmt = db.prepare('INSERT INTO picks (submission_id, category, position, name, name_key) VALUES (?, ?, ?, ?, ?)');
-    for (const p of picks) stmt.run(info.lastInsertRowid, p.category, p.position, p.name, p.name_key);
+  if (store.submissions.some((x) => x.voterKey === key)) {
+    return res.status(409).json({ error: 'It looks like you have already submitted your nominations. Thank you!' });
+  }
+  store.submissions.push({
+    id: store.nextId++,
+    createdAt: new Date().toISOString(),
+    voterName: voterName || null,
+    voterKey: key,
+    contact,
+    ip: req.ip,
+    userAgent: cleanText(req.get('user-agent'), 200),
+    picks,
   });
-
   try {
-    insert();
+    save();
   } catch (err) {
-    if (String(err.message).includes('UNIQUE')) {
-      return res.status(409).json({ error: 'It looks like you have already submitted your nominations. Thank you!' });
-    }
     console.error(err);
+    store.submissions.pop();
     return res.status(500).json({ error: 'Something went wrong. Please try again.' });
   }
   res.json({ ok: true });
@@ -237,19 +217,23 @@ app.post('/api/admin/logout', (req, res) => {
 app.get('/api/admin/me', requireAdmin, (req, res) => res.json({ ok: true }));
 
 function buildTallies() {
-  const rows = db.prepare(`
-    SELECT category, name_key, name, COUNT(*) AS n
-    FROM picks GROUP BY category, name_key, name
-  `).all();
   const result = {};
   for (const cat of config.categories) result[cat.id] = new Map();
-  for (const r of rows) {
-    const map = result[r.category];
-    if (!map) continue;
-    const entry = map.get(r.name_key) || { key: r.name_key, votes: 0, spellings: [] };
-    entry.votes += r.n;
-    entry.spellings.push({ name: r.name, n: r.n });
-    map.set(r.name_key, entry);
+  for (const sub of store.submissions) {
+    for (const [catId, names] of Object.entries(sub.picks)) {
+      const map = result[catId];
+      if (!map) continue;
+      for (const name of names) {
+        const k = nameKey(name);
+        const entry = map.get(k) || { votes: 0, counts: new Map() };
+        entry.votes += 1;
+        entry.counts.set(name, (entry.counts.get(name) || 0) + 1);
+        map.set(k, entry);
+      }
+    }
+  }
+  for (const map of Object.values(result)) {
+    for (const e of map.values()) e.spellings = [...e.counts].map(([name, n]) => ({ name, n }));
   }
   const out = {};
   for (const [catId, map] of Object.entries(result)) {
@@ -268,34 +252,25 @@ function buildTallies() {
 }
 
 app.get('/api/admin/summary', requireAdmin, (req, res) => {
-  const total = db.prepare('SELECT COUNT(*) AS n FROM submissions').get().n;
-  const today = db.prepare("SELECT COUNT(*) AS n FROM submissions WHERE date(created_at) = date('now')").get().n;
-  const last = db.prepare('SELECT created_at FROM submissions ORDER BY id DESC LIMIT 1').get();
+  const subs = store.submissions;
+  const todayStr = new Date().toISOString().slice(0, 10);
   res.json({
     open: isOpen(),
-    totalSubmissions: total,
-    submissionsToday: today,
-    lastSubmissionAt: last ? last.created_at.replace(' ', 'T') + 'Z' : null,
+    totalSubmissions: subs.length,
+    submissionsToday: subs.filter((x) => x.createdAt.slice(0, 10) === todayStr).length,
+    lastSubmissionAt: subs.length ? subs[subs.length - 1].createdAt : null,
     categories: config.categories.map(({ id, title, picks }) => ({ id, title, picks })),
     tallies: buildTallies(),
   });
 });
 
 function loadSubmissions() {
-  const subs = db.prepare('SELECT * FROM submissions ORDER BY id DESC').all();
-  const picks = db.prepare('SELECT * FROM picks ORDER BY submission_id, category, position').all();
-  const bySub = new Map();
-  for (const p of picks) {
-    if (!bySub.has(p.submission_id)) bySub.set(p.submission_id, {});
-    const cats = bySub.get(p.submission_id);
-    (cats[p.category] ||= []).push(p.name);
-  }
-  return subs.map((s) => ({
+  return [...store.submissions].reverse().map((s) => ({
     id: s.id,
-    createdAt: s.created_at.replace(' ', 'T') + 'Z',
-    voterName: s.voter_name,
-    contact: s.voter_contact,
-    picks: bySub.get(s.id) || {},
+    createdAt: s.createdAt,
+    voterName: s.voterName,
+    contact: s.contact,
+    picks: s.picks,
   }));
 }
 
@@ -304,12 +279,15 @@ app.get('/api/admin/submissions', requireAdmin, (req, res) => {
 });
 
 app.delete('/api/admin/submissions/:id', requireAdmin, (req, res) => {
-  const info = db.prepare('DELETE FROM submissions WHERE id = ?').run(Number(req.params.id));
-  res.json({ ok: info.changes > 0 });
+  const before = store.submissions.length;
+  store.submissions = store.submissions.filter((x) => x.id !== Number(req.params.id));
+  if (store.submissions.length !== before) save();
+  res.json({ ok: store.submissions.length !== before });
 });
 
 app.post('/api/admin/status', requireAdmin, (req, res) => {
-  setSetting('open', req.body?.open ? '1' : '0');
+  store.open = !!req.body?.open;
+  save();
   res.json({ open: isOpen() });
 });
 

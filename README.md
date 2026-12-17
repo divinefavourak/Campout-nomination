@@ -42,12 +42,12 @@ ADMIN_PASSWORD=yourpassword npm start
 |---|---|
 | `ADMIN_PASSWORD` | **Required.** Password for `/admin`. |
 | `SESSION_SECRET` | Optional. A long random string used to sign admin logins. |
-| `DATA_DIR` | Folder where the database (`nominations.db`) is stored. Default: `./data`. |
+| `DATA_DIR` | Folder where the data file (`nominations.json`) is stored. Default: `./data`. |
 | `PORT` | Port to listen on. Hosting platforms set this automatically. |
 
 ## Hosting
 
-The data lives in a SQLite file, so the host must keep files between restarts (a "persistent disk" or "volume").
+The data lives in a JSON file, so the host must keep files between restarts (a "persistent disk" or "volume").
 
 **Railway (easiest)**
 1. New Project → Deploy from GitHub repo → pick this repo.
