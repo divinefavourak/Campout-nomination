@@ -173,7 +173,7 @@ app.post('/api/nominate', (req, res) => {
     const raw = Array.isArray(body.picks?.[cat.id]) ? body.picks[cat.id] : [];
     const names = raw.map((n) => cleanText(n, 80)).filter(Boolean);
     if (names.length !== cat.picks) {
-      return res.status(400).json({ error: `Please enter ${cat.picks} names for "${cat.title}".` });
+      return res.status(400).json({ error: `Please fill in both nominees for "${cat.title}".` });
     }
     const keys = names.map(nameKey);
     if (keys.some((k) => k.length < 2)) {

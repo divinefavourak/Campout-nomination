@@ -1,6 +1,6 @@
 # Region 63 Campout Nomination
 
-A small nomination site. Each person enters their name and email or phone number. They then nominate **2 Executives** and **2 Coordinators**. Admins log in at `/admin` to watch the results live.
+A small nomination site. Each person enters their name and email or phone number. They then make 2 nominations for each of the 11 awards. Admins log in at `/admin` to watch the results live.
 
 ![Nomination form](screenshots/nominate.png)
 

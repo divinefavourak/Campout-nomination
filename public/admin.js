@@ -51,16 +51,19 @@
     $('tallies').innerHTML = summary.categories.map((cat) => {
       const list = summary.tallies[cat.id] || [];
       const max = list[0]?.votes || 1;
+      const cutoff = list[cat.picks - 1]?.votes ?? 0; // anyone tied with the last top spot is highlighted too
+      const leaders = list.filter((t) => t.votes >= cutoff).length;
+      const tie = leaders > cat.picks ? ` · <strong style="color:#b45309">tie at ${cutoff} vote${cutoff === 1 ? '' : 's'}</strong>` : '';
       const items = list.map((t, i) => {
         const alts = t.spellings.length > 1 ? `<div class="alt">Also written as: ${t.spellings.slice(1).map(esc).join(', ')}</div>` : '';
-        return `<li class="${i < cat.picks ? 'top' : ''}">
+        return `<li class="${t.votes >= cutoff ? 'top' : ''}">
           <div class="row"><span><span class="pos">${i + 1}.</span>${esc(t.name)}</span><span>${t.votes}</span></div>
           <div class="bar"><span style="width:${(t.votes / max) * 100}%"></span></div>${alts}
         </li>`;
       }).join('');
       return `<div class="card">
         <h2>${esc(cat.title)}</h2>
-        <p class="sub">${list.length} different people nominated · top ${cat.picks} highlighted in green</p>
+        <p class="sub">${list.length} nominee${list.length === 1 ? '' : 's'} · leaders in green${tie}</p>
         <ol class="rank">${items || '<li class="empty">No nominations yet.</li>'}</ol>
       </div>`;
     }).join('');

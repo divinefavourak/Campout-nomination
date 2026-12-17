@@ -20,8 +20,9 @@
   function renderCategories() {
     const root = $('categories');
     root.innerHTML = '';
-    for (const cat of config.categories) {
+    config.categories.forEach((cat, idx) => {
       const card = el('div', { class: 'card' });
+      card.append(el('div', { class: 'award-num', text: `Award ${idx + 1} of ${config.categories.length}` }));
       card.append(el('h2', { text: cat.title }));
       if (cat.description) card.append(el('p', { class: 'sub', text: cat.description }));
 
@@ -36,14 +37,14 @@
         } else {
           input = el('input', {
             id, 'data-cat': cat.id, required: '', maxlength: '80',
-            placeholder: `Full name of nominee ${i + 1}`, autocomplete: 'off',
+            placeholder: `${cat.placeholder || 'Full name of nominee'} ${i + 1}`, autocomplete: 'off',
           });
         }
         input.setAttribute('aria-label', `${cat.title} – nominee ${i + 1}`);
         card.append(el('div', { class: 'pick' }, [el('span', { class: 'num', text: String(i + 1) }), input]));
       }
       root.append(card);
-    }
+    });
   }
 
   function showError(msg) {
@@ -84,7 +85,7 @@
     const picks = {};
     for (const cat of config.categories) {
       const values = [...document.querySelectorAll(`[data-cat="${cat.id}"]`)].map((i) => i.value.trim());
-      if (values.some((v) => !v)) return showError(`Please fill in ${cat.picks} names for "${cat.title}".`);
+      if (values.some((v) => !v)) return showError(`Please fill in both nominees for "${cat.title}".`);
       const norm = values.map((v) => v.toLowerCase().replace(/\s+/g, ' '));
       if (new Set(norm).size !== norm.length) return showError(`You picked the same person twice in "${cat.title}".`);
       picks[cat.id] = values;
