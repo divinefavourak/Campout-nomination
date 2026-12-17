@@ -1,0 +1,90 @@
+{
+  "siteTitle": "Region 63 Campout Nomination",
+  "tagline": "Nominate the people who made Region 63 Campout unforgettable.",
+  "intro": "There are 11 awards. Nominate two for each award. You can only submit once, so choose well!",
+  "categories": [
+    {
+      "id": "teacher-support",
+      "title": "Outstanding Teacher Support Award",
+      "description": "The teacher who gave outstanding support throughout the campout.",
+      "picks": 2,
+      "candidates": []
+    },
+    {
+      "id": "engaged-teen",
+      "title": "Most Engaged Teenager Award",
+      "description": "The teen who was most active and involved in every activity.",
+      "picks": 2,
+      "candidates": []
+    },
+    {
+      "id": "best-dressed-gentleman",
+      "title": "Best Dressed Gentleman Award",
+      "description": "The gentleman who always showed up looking sharp.",
+      "picks": 2,
+      "candidates": []
+    },
+    {
+      "id": "best-dressed-lady",
+      "title": "Best Dressed Lady Award",
+      "description": "The lady who always showed up looking elegant.",
+      "picks": 2,
+      "candidates": []
+    },
+    {
+      "id": "outstanding-coordinator",
+      "title": "Outstanding Coordinator Award",
+      "description": "The coordinator who went above and beyond.",
+      "picks": 2,
+      "candidates": []
+    },
+    {
+      "id": "outstanding-province",
+      "title": "Most Outstanding Province Award – Mama Jay Award",
+      "description": "The province that stood out the most.",
+      "picks": 2,
+      "placeholder": "Province name",
+      "candidates": []
+    },
+    {
+      "id": "friendliness",
+      "title": "Award for Friendliness",
+      "description": "The warmest, most welcoming person at the campout.",
+      "picks": 2,
+      "candidates": []
+    },
+    {
+      "id": "discipline",
+      "title": "Award for Outstanding Discipline",
+      "description": "The person who showed exemplary discipline and conduct.",
+      "picks": 2,
+      "candidates": []
+    },
+    {
+      "id": "excellence",
+      "title": "Award of Excellence",
+      "description": "The person who showed excellence in everything they did.",
+      "picks": 2,
+      "candidates": []
+    },
+    {
+      "id": "outstanding-executive",
+      "title": "Most Outstanding Executive Award",
+      "description": "The executive who led and served outstandingly.",
+      "picks": 2,
+      "candidates": []
+    },
+    {
+      "id": "campout-star",
+      "title": "Campout Star of the Year – Overall Best Teen",
+      "description": "The overall best teen of the campout.",
+      "picks": 2,
+      "candidates": []
+    }
+  ],
+  "voterFields": {
+    "askName": true,
+    "identifierLabel": "Email or phone number",
+    "identifierHint": "Used only to make sure each person nominates once. Admins can see it."
+  }
+}

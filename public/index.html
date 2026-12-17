@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Region 63 Campout Nomination</title>
+  <meta name="description" content="Nominate your favourite executives and coordinators." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <span class="fire" aria-hidden="true">🏕️</span>
+      <span class="badge">Nominations</span>
+      <h1 id="title">Region 63 Campout Nomination</h1>
+      <p id="tagline"></p>
+    </header>
+
+    <div id="loading" class="card">Loading…</div>
+
+    <div id="closed" class="card hidden">
+      <h2>Nominations are closed</h2>
+      <p class="sub">Thank you for your interest. Watch out for the results!</p>
+    </div>
+
+    <form id="form" class="hidden" novalidate>
+      <div class="card">
+        <p id="intro" class="sub" style="margin-bottom:0"></p>
+      </div>
+
+      <div class="card">
+        <h2>About you</h2>
+        <p class="sub">So we can make sure everyone nominates only once.</p>
+        <div id="nameField">
+          <label for="voterName">Your full name</label>
+          <input id="voterName" name="voterName" autocomplete="name" maxlength="80" required />
+        </div>
+        <label for="contact" id="contactLabel">Email or phone number</label>
+        <input id="contact" name="contact" maxlength="120" required />
+        <div class="hint" id="contactHint"></div>
+      </div>
+
+      <div id="categories"></div>
+
+      <div id="error" class="alert error hidden" role="alert"></div>
+      <button type="submit" class="block" id="submitBtn">Submit my nominations 🔥</button>
+    </form>
+
+    <div id="done" class="card success hidden">
+      <div class="big">🎉</div>
+      <h2>Thank you!</h2>
+      <p class="sub">Your nominations have been recorded.</p>
+    </div>
+
+    <p class="footer">Region 63 Campout</p>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
